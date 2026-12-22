@@ -67,7 +67,6 @@ footer{text-align:center;padding:16px;color:#8d95bd;border-top:1px solid #ffffff
     <h1>หมากรุก<em>ส้นตีน</em></h1>
     <p>เว็บหมากรุกที่สวยกว่าฝีมือคุณ บอทปากเสีย เล่นโหด และไม่เคยให้กำลังใจใคร</p>
     <a class="btn play" href="#play">▶ PLAY</a>
-    <a class="btn ghost" href="#download">⬇ ดาวน์โหลด</a>
   </div>
 </section>
 <section class="page" id="play"><h2>เล่นเกม</h2><div class="game">
@@ -114,11 +113,21 @@ footer{text-align:center;padding:16px;color:#8d95bd;border-top:1px solid #ffffff
 </section>
 <section class="page" id="download">
   <h2>ดาวน์โหลด</h2>
-  <div class="cards">
-    <article><i>🎮</i><h3>ตัวเกม (HTML)</h3><p>ไฟล์เดียว เปิดด้วยเบราว์เซอร์ได้เลย</p><a class="btn play" href="index.html" download="kuan-chess.html">⬇ ดาวน์โหลดเกม</a></article>
-    <article><i>📦</i><h3>ซอร์สโค้ด (ZIP)</h3><p>สำหรับคนที่อยากแก้บอทให้ตัวเองชนะ</p><a class="btn ghost" href="https://github.com/jrkp-lap/kuan-chess/archive/refs/heads/main.zip">⬇ ดาวน์โหลด ZIP</a></article>
-  </div>
+  <div class="cards" id="dl"></div>
 </section>
+<script>
+/* ===== แก้รายการดาวน์โหลดตรงนี้ =====
+   url ใส่ได้ 3 แบบ
+   1) ทั้ง repo :  https://github.com/ชื่อ/repo
+   2) ไฟล์เดียว :  https://github.com/ชื่อ/repo/blob/main/ไฟล์.apk
+   3) ไฟล์ใน Release : https://github.com/ชื่อ/repo/releases/download/v1/ไฟล์.zip
+   repo ต้องเป็น Public  เพิ่มการ์ดใหม่ = ก๊อปทั้งบรรทัดแล้วแก้ */
+const DOWNLOADS=[
+  {icon:'🎮', name:'ตัวเกม (HTML)', desc:'ไฟล์เดียว เปิดด้วยเบราว์เซอร์ได้เลย', url:'https://github.com/jrkp-lap/kuan-chess/blob/main/index.html'},
+  {icon:'📦', name:'ซอร์สโค้ด (ZIP)', desc:'ทั้งโปรเจกต์', url:'https://github.com/jrkp-lap/kuan-chess'},
+];
+/* ===== จบส่วนที่ต้องแก้ ===== */
+</script>
 <section class="page" id="credit">
   <h2>เครดิต</h2>
   <div class="cards">
@@ -440,6 +449,29 @@ $('new').onpointerenter=e=>{
 };
 newGame();
 
+// การ์ดดาวน์โหลด
+for(const d of DOWNLOADS){
+  const card=document.createElement('article');
+  card.innerHTML='<i></i><h3></h3><p></p><a class="btn play">⬇ ดาวน์โหลด</a>';
+  card.querySelector('i').textContent=d.icon;
+  card.querySelector('h3').textContent=d.name;
+  card.querySelector('p').textContent=d.desc;
+  const a=card.querySelector('a'), url=d.url.replace(/\/+$/,'');
+  const file=url.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/(.+)$/);
+  if(file){
+    const raw=`https://raw.githubusercontent.com/${file[1]}/${file[2]}`, name=decodeURIComponent(url.split('/').pop());
+    a.href=raw;
+    a.onclick=async e=>{      // ดึงมาเป็น blob เบราว์เซอร์จะได้เซฟลงเครื่อง ไม่ใช่เปิดอ่าน
+      e.preventDefault();
+      try{
+        const res=await fetch(raw); if(!res.ok)throw 0;
+        const t=document.createElement('a'); t.href=URL.createObjectURL(await res.blob()); t.download=name;
+        document.body.appendChild(t); t.click(); t.remove(); setTimeout(()=>URL.revokeObjectURL(t.href),10000);
+      }catch(err){ alert('โหลดไม่ได้ เช็กลิงก์ และ repo ต้องเป็น Public'); }
+    };
+  } else a.href=/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(url)?url+'/archive/HEAD.zip':url;
+  $('dl').appendChild(card);
+}
 // สลับหมวดหมู่ด้วย #hash
 function route(){
   const id=['home','play','features','download','credit'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
